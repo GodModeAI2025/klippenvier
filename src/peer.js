@@ -1,5 +1,13 @@
 'use strict';
-// A single ordered data channel, no ICE servers and no network discovery service.
+// A direct connection unless this side explicitly selects its own TURN relay.
+function turnConfig(address,user,secret) {
+  const match=/^(turns?):(\[[a-f\d:.]+\]|[a-z\d](?:[a-z\d.-]*[a-z\d])?)(?::(\d{1,5}))?(?:\?transport=(tcp|udp))?$/i.exec(address.trim());
+  if(!match||match[2].includes('..')||(match[3]&&(+match[3]===0||+match[3]>65535))||
+    (match[1].toLowerCase()==='turns'&&match[4]?.toLowerCase()==='udp'))return null;
+  try {new URL('https://'+match[2])} catch {return null}
+  if(!user.trim()||!secret.trim())return null;
+  return {urls:match[0].toLowerCase(),username:user.trim(),credential:secret};
+}
 function wire({open,message,closed}) {
   let pc,dc,id,host=false,watch,handshake,seen;
   const fail=()=>{stop();closed()};
@@ -14,8 +22,10 @@ function wire({open,message,closed}) {
     try{dc.send(JSON.stringify({...obj,id}));return true}
     catch{fail();return false}
   }
-  function create(){
-    const socket=new RTCPeerConnection({iceServers:[]});pc=socket;
+  function create(server){
+    const relay=!!server;
+    const socket=new RTCPeerConnection(relay?{iceServers:[server],iceTransportPolicy:'relay'}:{iceServers:[]});
+    pc=socket;
     socket.onconnectionstatechange=()=>{
       if(pc===socket&&['closed','failed'].includes(pc.connectionState))fail();
     };
@@ -33,7 +43,7 @@ function wire({open,message,closed}) {
           if(Date.now()-seen>30000)fail();
           else send({type:'ping'});
         },5000);
-        open(host);
+        open(host,relay);
       };
       dc.onmessage=event=>{
         if(channel!==dc||typeof event.data!=='string'||event.data.length>512)return;
@@ -61,32 +71,36 @@ function wire({open,message,closed}) {
       return obj;
     } catch {throw Error(type==='offer'?'Bitte eine vollständige Einladung einsetzen.':'Die Antwort passt nicht zu dieser Einladung.')}
   }
-  async function gather(socket,desc){
+  async function gather(socket,desc,relay){
     await socket.setLocalDescription(desc);
     if(socket.iceGatheringState!=='complete'){
       await new Promise(resolve=>{
-        const timer=setTimeout(resolve,4800);
+        const timer=setTimeout(resolve,relay?9000:4800);
         socket.onicegatheringstatechange=()=>{
           if(socket.iceGatheringState==='complete'){clearTimeout(timer);resolve()}
         };
       });
     }
     if(socket!==pc)throw Error('Aufbau abgebrochen.');
-    const {type,sdp}=pc.localDescription;
-    if(!/^a=candidate:/m.test(sdp))throw Error('Keine lokale Netzwerkadresse verfügbar. Versuche ein anderes Netz oder spiele am selben Gerät.');
+    // The configuration stays private. Only the WebRTC description leaves the tab.
+    const {type,sdp}=socket.localDescription;
+    const candidates=sdp.split(/\r?\n/).filter(s=>s.startsWith('a=candidate:'));
+    if(relay&&(!candidates.length||!candidates.every(s=>/ typ relay\b/.test(s))))
+      throw Error('Kein Relay erreichbar. Prüfe TURN-Adresse, Zugang und Transport und versuche es erneut.');
+    if(!candidates.length)throw Error('Keine lokale Netzwerkadresse verfügbar. Versuche ein anderes Netz, einen eigenen TURN-Dienst oder das Spiel an einem Gerät.');
     return 'KV1-'+btoa(JSON.stringify({type,sdp,id}));
   }
-  async function offer(){
+  async function offer(server){
     stop();host=true;id=crypto.getRandomValues(new Uint32Array(4)).join('-');
-    const socket=create();
-    return gather(socket,await socket.createOffer());
+    const socket=create(server);
+    return gather(socket,await socket.createOffer(),!!server);
   }
-  async function answer(text){
+  async function answer(text,server){
     const obj=parse(text,'offer');
     stop();host=false;id=obj.id;
-    const socket=create();
+    const socket=create(server);
     await socket.setRemoteDescription(obj);
-    return gather(socket,await socket.createAnswer());
+    return gather(socket,await socket.createAnswer(),!!server);
   }
   async function complete(text){
     const obj=parse(text,'answer'),socket=pc;

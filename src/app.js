@@ -40,6 +40,7 @@ const colors=['','Bernstein','Türkis'],symbol=['frei','Sonne','Wellen'];
 let mode='', round=1,moves='', pos=position(''),sel=3,task=0,attempt=0,solved=false;
 let falling=false, generation=0,bot,botTimer,botUrl,connection=false,pending=false,ready=false,theirReady=false;
 let waitingAck,signaling=false,serial=0,matched=false;
+let turn=null,viaRelay=false;
 const keys=['solo','local','host','settings','solved'],memory=Object.create(null);
 const key=k=>'klippenvier.1.'+k;
 function read(k){
@@ -116,6 +117,7 @@ function show(title,html){
 }
 function feedback(text){$('feedback').textContent=text}
 function close(){
+  turn=null;
   if(signaling){serial++;signaling=false;link.stop()}
   $('content').replaceChildren();sheet.close();
 }
@@ -245,7 +247,7 @@ function render(){
   if(mode==='solo'){control.innerHTML=icon('bars')+levels[level];control.onclick=difficulty}
   if(mode==='local'){control.innerHTML=icon('pair')+'Zu zweit';control.onclick=duel}
   if(online()){
-    control.innerHTML=icon('link')+(connection?'Verbunden':'Verbinden');
+    control.innerHTML=icon('link')+(connection?(viaRelay?'Verbunden · TURN':'Verbunden'):'Verbinden');
     control.onclick=()=>connection?confirmAction('Verbindung trennen?','Der Spielstand bleibt auf dem einladenden Gerät erhalten.','Trennen',()=>{disconnect();render()}):lobby();
   }
   if(done){
@@ -354,14 +356,18 @@ function scheduleBot(){
 // The inviter is the single source of committed moves. The other player
 // proposes a move against the complete previous history and waits for its echo.
 function disconnect(){
+  turn=null;viaRelay=false;
   serial++;signaling=false;link.stop();clearTimeout(waitingAck);
   connection=matched=pending=ready=theirReady=false;
 }
 function lost(){
   const duringSetup=signaling;
+  const retryMessage=$('heading').textContent.includes('TURN')||turn?
+    'Prüft TURN-Adresse und Zugang auf beiden Geräten. Tauscht anschließend frische Codes aus.':
+    'Prüft euer Netz und tauscht neue Codes aus. Wenn das Netz die direkte Verbindung blockiert, richtet auf beiden Geräten einen eigenen TURN-Dienst ein.';
   disconnect();
   if(duringSetup){
-    show('Keine Verbindung','<p>Der Aufbau ist fehlgeschlagen. Prüft, ob ihr im gleichen Netz seid und die Codes aktuell sind.</p><button class="primary" id="retry">Erneut versuchen</button>');
+    show('Keine Verbindung','<p>'+retryMessage+'</p><button class="primary" id="retry">Erneut versuchen</button>');
     $('retry').onclick=lobby;
   }else if(online()){render();note('Verbindung verloren. Neue Einladung zum Fortsetzen erstellen.',true)}
 }
@@ -405,7 +411,8 @@ function received(msg){
 }
 let requested=-1;
 const link=wire({
-  open(host){
+  open(host,relay){
+    viaRelay=relay;turn=null;
     serial++;signaling=false;connection=true;matched=host;
     if(host){enter('host',record('host'));snapshot()}
     else{
@@ -415,21 +422,47 @@ const link=wire({
   },
   message:received,closed:lost
 });
+function turnDialog(){
+  turn=null;
+  show('Eigener TURN-Dienst',
+    '<p>Wenn die Direktverbindung scheitert, kann ein eigener Server die Daten weiterleiten. Richtet ihn auf beiden Geräten separat ein.</p>'+
+    '<label>TURN-Adresse<input id="turnURL" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="512" aria-describedby="turnFormat"></label>'+
+    '<small id="turnFormat">Beginnt mit turn: oder turns: und enthält Host und optional Port. Für TCP kann am Ende ?transport=tcp stehen.</small>'+
+    '<label>Benutzername<input id="turnUser" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="512"></label>'+
+    '<label>Passwort<input id="turnPass" type="password" autocomplete="new-password" maxlength="1024"></label>'+
+    '<small>Nutze einen vertrauenswürdigen Dienst. Er sieht Netzwerkadressen und Datenmengen. Der Zugang gilt nur für diesen Aufbau und wird in der App nicht gespeichert oder mit dem Code geteilt.</small>'+
+    '<button id="turnApply" class="primary">Für diesen Aufbau verwenden</button>'+
+    '<button id="turnBack" class="glass">Ohne TURN zurück</button>');
+  $('turnApply').onclick=()=>{
+    turn=turnConfig($('turnURL').value,$('turnUser').value,$('turnPass').value);
+    if(!turn){
+      feedback('Prüfe Adresse, Benutzername und Passwort. Zugangsdaten gehören nur in die eigenen Felder.');
+      $('feedback').scrollIntoView({block:'nearest'});return;
+    }
+    $('turnPass').value='';$('turnUser').value='';$('turnURL').value='';
+    lobby();
+  };
+  $('turnBack').onclick=lobby;
+}
 function lobby(){
   if(!window.RTCPeerConnection||!window.RTCDataChannel||!window.crypto?.getRandomValues){
     show('Zwei Geräte','<p>WebRTC-Datenkanäle sind in diesem Browser nicht verfügbar. Verwende einen aktuellen Browser oder spielt an einem Gerät.</p>'+option('switch','pair','Lokal spielen','Abwechselnd einwerfen'));
     $('switch').onclick=()=>enter('local',record('local'));return;
   }
   const r=record('host');
-  show('Zwei Geräte','<p>Beide öffnen Klippenvier im selben Netz. Tauscht die Codes nur privat mit einer vertrauten Person aus. Sie enthalten Netzwerkadressen.</p>'+
+  show('Zwei Geräte','<p>'+(turn?'Nur über TURN · für diesen Aufbau.':'Direktverbindung · möglichst im selben Netz.')+' Tauscht die Codes nur privat aus. Sie enthalten Netzwerkadressen.</p>'+
     option('invite','link',r?'Wieder einladen':'Einladung erstellen',r?'Runde '+r.round+' · '+r.moves.length+' Züge · Bernstein':'Du spielst Bernstein und sicherst die Partie.')+
     option('join','pair','Einladung annehmen','Du spielst Türkis. Der Stand der Einladung gilt.')+
-    '<small>Direktverbindung ohne Vermittlungsserver. Getrennte Netze oder WLAN-Sperren können den Aufbau verhindern.</small>');
+    (turn?'<button id="clearTurn" class="glass">TURN-Zugang verwerfen</button>':
+      option('turn','settings','Eigener TURN-Dienst','Optional bei getrennten Netzen oder gesperrter Direktverbindung')));
+  if(turn)$('clearTurn').onclick=()=>{turn=null;lobby()};
+  else $('turn').onclick=turnDialog;
   $('invite').onclick=()=>setup(true);
   $('join').onclick=()=>setup(false);
 }
 function setup(host){
   const token=++serial;
+  const route=turn?' · TURN':'';
   signaling=true;
   const inputCode='<label>'+(host?'Antwort einfügen':'Einladung einfügen')+'<textarea id="code" maxlength="50000" rows="2" autocomplete="off" spellcheck="false"></textarea></label>';
   const outputCode='<label>'+(host?'Deine Einladung':'Deine Antwort')+'<textarea id="out" readonly rows="2" autocomplete="off" spellcheck="false"></textarea></label><button class="glass" id="copy">'+icon('copy')+'Code kopieren</button>';
@@ -447,19 +480,24 @@ function setup(host){
   }
   function error(e){
     if(token!==serial)return;
-    feedback(e.name==='Error'?e.message:'Aufbau fehlgeschlagen. Prüfe den Code oder erstelle eine neue Einladung.');
+    const badCode=e.name==='Error'&&/^(Bitte eine vollständige|Die Antwort passt)/.test(e.message);
+    const known=e.name==='Error'&&/^(Kein Relay erreichbar|Keine lokale Netzwerkadresse)/.test(e.message);
+    feedback(badCode||known?e.message:route?'TURN-Aufbau fehlgeschlagen. Prüfe die Adresse, den Zugang und den Transport.':'Aufbau fehlgeschlagen. Prüfe den Code oder versuche es mit eigenem TURN-Dienst.');
     if($('process'))$('process').disabled=false;
-    if(!$('process')||e.name!=='Error'){
+    if(!badCode){
+      turn=null;link.stop();
       if($('process'))$('process').hidden=true;
       const retry=document.createElement('button');retry.className='primary';retry.textContent='Zurück zur Auswahl';
       retry.onclick=()=>{disconnect();lobby()};$('content').append(retry);
+      $('feedback').scrollIntoView({block:'nearest'});
     }
   }
   if(host){
-    show('Einladung','<p>Lokale Verbindung wird vorbereitet …</p>'+cancel);bindCancel();
-    link.offer().then(code=>{
+    show('Einladung','<p>'+(turn?'TURN-Verbindung':'Direktverbindung')+' wird vorbereitet …</p>'+cancel);bindCancel();
+    link.offer(turn).then(code=>{
       if(token!==serial)return;
-      show('Einladung','<p>Gib diesen Code weiter. Füge dann die Antwort ein.</p>'+outputCode+inputCode+'<button class="primary" id="process">Verbinden</button>'+cancel);
+      turn=null;
+      show('Einladung'+route,'<p>Gib diesen Code weiter. Füge dann die Antwort ein.</p>'+outputCode+inputCode+'<button class="primary" id="process">Verbinden</button>'+cancel);
       showCode(code);bindCancel();
       $('process').onclick=()=>{
         $('process').disabled=true;feedback('Warte auf die Verbindung …');
@@ -467,16 +505,19 @@ function setup(host){
       };
     }).catch(error);
   }else{
-    show('Beitreten',inputCode+'<button class="primary" id="process">Antwort erstellen</button>'+cancel);bindCancel();
+    show('Beitreten'+route,inputCode+'<button class="primary" id="process">Antwort erstellen</button>'+cancel);bindCancel();
     $('process').onclick=()=>{
       $('process').disabled=true;feedback('Antwort wird erstellt …');
-      link.answer($('code').value).then(code=>{
+      link.answer($('code').value,turn).then(code=>{
         if(token!==serial)return;
-        show('Deine Antwort','<p>Schicke den Code zurück. Sobald die andere Person ihn einsetzt, startet die Partie.</p>'+outputCode+'<small>Warte auf Verbindung. Falls der Aufbau ausbleibt, brich ab und tauscht neue Codes aus.</small>'+cancel);
+        turn=null;
+        show('Deine Antwort'+route,'<p>Schicke den Code zurück. Sobald die andere Person ihn einsetzt, startet die Partie.</p>'+outputCode+'<small>Warte auf Verbindung. Falls der Aufbau ausbleibt, brich ab und tauscht neue Codes aus.</small>'+cancel);
         showCode(code);bindCancel();
       }).catch(error);
     };
   }
 }
-addEventListener('pagehide',()=>{if(connection||signaling){disconnect();if(sheet.open)close();if(online())render()}});
+addEventListener('pagehide',()=>{
+  if(connection||signaling||turn||$('turnPass')){disconnect();if(sheet.open)close();if(online())render()}
+});
 })();

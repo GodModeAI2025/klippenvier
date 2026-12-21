@@ -24,6 +24,7 @@ for(const engine of [chromium,webkit]){
      await p.tap('#'+action);await snap(action);await p.tap('#close');
    }
    await p.tap('#duel');await p.tap('#remote');await snap('lobby');
+   await p.tap('#turn');await snap('turn');await p.tap('#turnBack');
    await p.tap('#join');await snap('join');await p.tap('#cancel');
    await p.tap('#duel');await p.tap('#remote');await p.tap('#invite');
    await p.waitForSelector('#out,#feedback:not(:empty)');
