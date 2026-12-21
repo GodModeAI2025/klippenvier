@@ -1,9 +1,15 @@
-# Klippenvier · Prüfbericht vom 21. Dezember 2026
+# Klippenvier · Prüfbericht vom 22. Dezember 2026
 
 Geprüft wurde die eigenständige `index.html` per `file://` mit Playwright 1.63.0, Chromium 160.0.8195.19 und WebKit 26.6 unter macOS. Die Browser nutzten eigene temporäre Profile.
 
 SHA-256 der Einzeldatei
-`c96038d37ee27dd80ce9b0566b94f6a8935f44928ff68e4eecd35a7532ca0c31`
+`f2e9dcdbad7d95f3a9ebe2ed4faf619f156750ecb1980d060c173153707b0603`
+
+## Ausgabe mit privatem Projektlink
+
+Gegenüber dem geprüften Stand `e0d10c0` ändert sich in `index.html` nur die Zeile mit dem Link zu [GodModeAI2025/klippenvier](https://github.com/GodModeAI2025/klippenvier). Die Skripte für Spiel, Speicherung, Zugriff und TURN blieben bytegleich. Die Einzeldatei lässt sich aus `Klippenvier.zip` entpacken und ohne Build starten.
+
+Chromium und WebKit öffneten nach einem Tipp auf das Symbol in der entpackten App einen neuen Tab mit der exakten Ziel-URL. Die Browserprüfung fing die Navigation lokal ab und prüfte die Trennung vom Ursprungstab. Der private Zugriff auf GitHub wurde getrennt über die authentifizierte Schnittstelle geprüft. Die App blieb bei gesperrtem Netzwerk spielbar.
 
 ## Bestanden
 
@@ -15,13 +21,13 @@ SHA-256 der Einzeldatei
 | Chromium-Absturz | Den Renderer unmittelbar nach einem Wurf per DevTools-Protokoll beendet. In einem neuen Tab blieb im lokalen Spiel der Wurf erhalten. Im Solo antwortete der Computer anschließend exakt einmal. |
 | Bildschirmgrößen | Beide Browser mit 320 × 568, 390 × 844, 512 × 320, 850 × 600, 1024 × 768 und 1440 × 900. Touch-Eingaben emuliert, Hauptaktionen und Dialoge geprüft, Start- und Spielszenen visuell kontrolliert. |
 | Offline | In beiden Browsern bei gesperrtem Netzwerk per lokaler Einzeldatei gestartet. Computerantwort, lokaler Einwurf und gelöste Taktikstellung geprüft. |
-| WebRTC direkt | Zwei getrennte Chromium-Prozesse auf diesem Mac mit echten Datenkanälen. Codes per Bedienoberfläche übertragen, ungültige Codes, Abbruch, Doppelnachricht, alte Runde und ungültige Spalte geprüft. Einen Gastzug testweise vor dem Senden verworfen. Nach Trennung, Neuladen und erneuter Einladung stimmten beide Bretter mit drei bestätigten Zügen überein. Danach Sieg, gesperrter Endstand, beidseitige Revanche und zwei Züge mit gewechseltem Startrecht. Keine Verbindungsdaten im lokalen Spielspeicher. |
+| WebRTC direkt · Vorprüfung vom 21. Dezember | Zwei getrennte Chromium-Prozesse auf diesem Mac mit echten Datenkanälen. Codes per Bedienoberfläche übertragen, ungültige Codes, Abbruch, Doppelnachricht, alte Runde und ungültige Spalte geprüft. Einen Gastzug testweise vor dem Senden verworfen. Nach Trennung, Neuladen und erneuter Einladung stimmten beide Bretter mit drei bestätigten Zügen überein. Danach Sieg, gesperrter Endstand, beidseitige Revanche und zwei Züge mit gewechseltem Startrecht. Keine Verbindungsdaten im lokalen Spielspeicher. |
 
 Bei der Nachprüfung öffnete Escape den Einstellungsdialog zuverlässig. Kleine Dialoge verwenden kompaktere Abstände, bei langen Inhalten bleibt „Schließen“ beim Scrollen erreichbar.
 
 ## Zusätzlicher TURN-Nachtest
 
-Die Direktprüfung aus dem vorherigen Stand `bfef865` wurde separat wiederholt. Die nachfolgenden Relay-Tests verwendeten die normalen WebRTC-Einstellungen der Browser ohne die Testoption für direkte lokale Adressen. Beide Geräte wurden jeweils durch getrennte Browserprozesse mit eigenen temporären Profilen dargestellt.
+Der Direktnachweis stammt aus den Ständen `bfef865` und `e0d10c0`. Für die Ausgabe mit GitHub-Link wurden die Netzwerkspiele ausschließlich über explizites Loopback geprüft. Die nachfolgenden Relay-Tests verwendeten die normalen WebRTC-Einstellungen der Browser ohne die Testoption für direkte lokale Adressen. Beide Geräte wurden jeweils durch getrennte Browserprozesse mit eigenen temporären Profilen dargestellt.
 
 | Einladung | Antwort | Ausgewählter Pfad vor und nach Neuverbindung | Sieg und Revanche |
 | --- | --- | --- | --- |
@@ -34,13 +40,13 @@ Das Testprogramm prüfte den tatsächlich ausgewählten lokalen und entfernten I
 
 Die Tests wiesen eine ungültige Adresse und einen falschen Zugang zurück. Die zufälligen Testzugänge tauchten weder in den dekodierten Einladungstexten und Antworten noch in lokalem Speicher, Sitzungsspeicher oder den beobachteten Browser-Konsolenausgaben auf. Die Zugangseingabe wurde nach dem Neuladen leer vorgefunden. Die App hat keinen fremden Server voreingestellt. Der Testserver erhielt die Zugangsdaten über eine temporäre Pipe. Die Tests verifizierten die Loopback-Bindung und beendeten die Instanz nach dem Lauf.
 
-Beim anfänglichen Abruf der Hilfe mit `turnserver -n -h` startete vor den Tests unbeabsichtigt ein separater Prozess mit Standardadressen. Er wurde nach rund 22 Sekunden beendet. Das Startprotokoll zeigte keine Client-Sitzung. Eine externe Erreichbarkeit während dieser Zeit lässt sich daraus nicht ausschließen. Die zugehörigen temporären Dateien wurden entfernt.
+Am 21. Dezember startete vor der ersten Relay-Prüfung beim Abruf der Hilfe unbeabsichtigt ein separater Prozess mit Standardadressen, auch außerhalb von Loopback. Zwischen Protokollstart und letzter Dateiänderung lagen rund 22 Sekunden. Im damaligen Protokollauszug war keine Client-Sitzung erkennbar. Genaue Bindungsdauer, Erreichbarkeit und möglicher Verkehr bleiben unbekannt. Der Prozess wurde beendet und seine temporären Dateien wurden entfernt. Dieser Aufruf gehört nicht zum Testprogramm.
 
 ## Grenzen
 
 Im Standardversuch erreichten sich die Chromium-Prozesse mit mDNS-Adressen auf diesem Mac nicht. Für die bestandene Direktpartie lief der isolierte Test mit direkten lokalen Adressen über `KV_DIRECT=1`. Das Spiel selbst ändert keine Browsereinstellungen. WebKit lieferte im Direktversuch hier keine lokale ICE-Adresse und zeigte die vorgesehene Fehlermeldung. Die Kopiertasten wurden betätigt. Bei gesperrter Zwischenablage markiert die App den Code. Die Tests übertrugen die Codes zwischen den sichtbaren Textfeldern.
 
-Keine Prüfung auf zwei physischen Geräten, über getrennte Netze, mit externen Vermittlungsservern, TURN über TLS oder einem UDP-Zugang zum TURN-Server. Die Tonqualität wurde nicht über reale Lautsprecher abgenommen. Die optionale Gezeitenregel und WebMCP sind nicht enthalten. Die lokale Ausgabe zeigt Projektinformationen. Die private Repository-Anlage war bei der Übergabe durch ein sekundäres GitHub-Limit gesperrt.
+Keine Prüfung auf zwei physischen Geräten, über getrennte Netze, mit externen Vermittlungsservern, TURN über TLS oder einem UDP-Zugang zum TURN-Server. Die Tonqualität wurde nicht über reale Lautsprecher abgenommen. Die optionale Gezeitenregel und WebMCP sind nicht enthalten.
 
 ## Aufnahmen
 
@@ -53,13 +59,12 @@ Die Regeltests benötigen Node.js. Die Browserprüfungen benötigen zusätzlich 
 ```sh
 mkdir -p .temp
 export TMPDIR="$PWD/.temp"
-node build.cjs
+node build.cjs --github
+node tests/offline.cjs
 node --test tests/rules.cjs
 node tests/browser.cjs
 node tests/crash.cjs
-node tests/dialogs.cjs
 node tests/visual.cjs
-KV_DIRECT=1 node tests/online.cjs
 ```
 
 Der zusätzliche Relay-Test benötigt Python 3, macOS mit `lsof` und einen lokalen coturn-Server als ausführbare Datei. Setze `KV_COTURN` auf deren Pfad. Der Test startet eine eigene flüchtige Instanz. Er verwendet keine laufende Installation und ändert keine Systemeinstellungen.

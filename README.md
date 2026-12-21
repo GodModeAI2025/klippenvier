@@ -8,7 +8,9 @@ Ein Strategiespiel an der Steilküste. Die goldene Sonne gehört zu Bernstein, d
 
 ## Sofort spielen
 
-Entpacke das ZIP und öffne `index.html` per Doppelklick in einem aktuellen Browser mit JavaScript. Diese Datei enthält das ganze Spiel. Du kannst sie einzeln kopieren. Solo, das Duell an einem Gerät und die Taktikaufgaben funktionieren offline. Zum Spielen brauchst du weder einen Account noch einen lokalen Webserver.
+Entpacke `Klippenvier.zip` und öffne `index.html` per Doppelklick in einem aktuellen Browser mit JavaScript. Diese Datei enthält das ganze Spiel. Du kannst sie einzeln kopieren. Solo, das Duell an einem Gerät und die Taktikaufgaben funktionieren offline. Zum Spielen brauchst du weder einen Account noch einen lokalen Webserver.
+
+Das GitHub-Symbol öffnet das [private Projekt](https://github.com/GodModeAI2025/klippenvier) in einem neuen Tab. Dafür benötigst du Internetzugang und Zugriff auf das Repository.
 
 Tippe auf eine Spalte oder wähle sie mit den Pfeiltasten und drücke Enter. Die Tasten 1 bis 7 werfen direkt ein. Das gestrichelte Ziel zeigt, wo dein Siegel landet. Der helle Ring kennzeichnet den letzten Wurf. Eine volle Spalte kostet dich keinen Zug.
 
@@ -57,4 +59,4 @@ Solo, lokales Duell und das von dir eingeladene Duell haben je einen eigenen Spe
 
 ## Entwicklung
 
-`src/` enthält die lesbaren Quellen. Mit `node build.cjs` lässt sich die eigenständige HTML-Datei daraus neu zusammensetzen. Das wird nur nach Änderungen benötigt. Die Prüfschritte stehen im [Prüfbericht](PRUEFUNG.md).
+`src/` enthält die lesbaren Quellen. Mit `node build.cjs --github` lässt sich die eigenständige HTML-Datei mit dem privaten Projektlink neu zusammensetzen. Das wird nur nach Änderungen benötigt. Die Prüfschritte stehen im [Prüfbericht](PRUEFUNG.md).
