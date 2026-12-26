@@ -22,7 +22,7 @@ async function verify(engine){
     page.on('pageerror',err=>errors.push(err.name));
     page.setDefaultTimeout(7500);
     await page.goto(url);
-    const link=page.getByRole('link',{name:'Privates Projekt auf GitHub öffnen'});
+    const link=page.getByRole('link',{name:'Projekt auf GitHub öffnen'});
     assert(await link.locator('svg').isVisible());
     assert.equal(await link.getAttribute('href'),target);
     assert.equal(await link.getAttribute('target'),'_blank');

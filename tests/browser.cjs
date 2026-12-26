@@ -71,6 +71,16 @@ for(const engine of [chromium,webkit]){
  await p.waitForTimeout(1200);assert.deepEqual(await read('solo'),{round:3,moves:''});
  console.log(name,'Solo, Worker, Klang, Sieg, Block, Neustart und Einstellungen bestanden');
  await click('#back');await local();
+ const from=await p.locator(col(2)).boundingBox(),to=await p.locator(col(6)).boundingBox();
+ const drag=async(x,y)=>{
+   await p.mouse.move(from.x+9,from.y+20);await p.mouse.down();
+   await p.mouse.move(x,y,{steps:5});await p.mouse.up();
+ };
+ await drag(to.x+8,to.y-20);assert.equal((await read('local')).moves,'');
+ await drag(to.x+8,to.y+30);await idle();assert.equal((await read('local')).moves,'6');
+ await p.keyboard.press('ArrowLeft');await p.keyboard.press('Space');await idle();
+ assert.equal((await read('local')).moves,'65');
+ await seed('local','');await local();
  await p.dblclick(col(4));await idle();assert.equal((await read('local')).moves,'4');
  for(const x of '44444'){await p.keyboard.press(x);await idle()}
  await click(col(4));assert.match(await text('#note'),/voll/);assert.equal((await read('local')).moves,'444444');
@@ -112,6 +122,19 @@ for(const engine of [chromium,webkit]){
  p=await fallback.newPage();observe(p);await p.goto(url);
  assert(await p.isVisible('#storage'));await p.tap('#duel');await p.tap('#remote');await p.tap('#switch');
  await p.tap(col(3));await idle();assert.match(await p.getAttribute(col(3),'aria-label'),/Sonne/);
+ if(name==='chromium'){
+   const session=await p.context().newCDPSession(p);
+   const send=(type,...touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints});
+   const point=async n=>{
+     const r=await p.locator(col(n)).boundingBox();
+     return {id:1,x:r.x+r.width/2,y:r.y+r.height/2};
+   };
+   await send('touchStart',await point(1));await send('touchMove',await point(5));await send('touchCancel');
+   assert.match(await p.getAttribute(col(5),'aria-label'),/leer/);
+   await send('touchStart',await point(1));await send('touchMove',await point(5));await send('touchEnd');
+   await idle();assert.match(await p.getAttribute(col(5),'aria-label'),/Wellen/);
+   assert.match(await p.getAttribute(col(1),'aria-label'),/leer/);
+ }
  await p.tap('#back');await p.tap('#solo');await p.tap(col(4));await idle();await status('Bernstein am Zug');
  assert.match(await p.getAttribute(col(4),'aria-label'),/Sonne/);
  assert.deepEqual(errors,[]);

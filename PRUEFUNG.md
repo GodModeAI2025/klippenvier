@@ -1,5 +1,11 @@
 # Klippenvier · Prüfbericht vom 22. Dezember 2026
 
+> **Aktuelle Fassung vom 26. Dezember 2026** · [Bedienung und Bildvergleich](PROMPT.md) · [Umsetzung und Tests](docs/ARCHITEKTUR.md)
+>
+> SHA-256 der aktuellen `index.html` ist `33536e55bc437d2f2d073727ba81ba0e944f92f424fa83cc99f60452f16b2f56`.
+>
+> Die Messwerte und Netzwerktests im ursprünglichen Bericht unten gelten für den damaligen Stand. Die verlinkten Spielansichten zeigen die aktuelle Fassung. Der TURN-Dialog stammt aus der früheren Prüfung.
+
 Geprüft wurde die eigenständige `index.html` per `file://` mit Playwright 1.63.0, Chromium 160.0.8195.19 und WebKit 26.6 unter macOS. Die Browser nutzten eigene temporäre Profile.
 
 SHA-256 der Einzeldatei

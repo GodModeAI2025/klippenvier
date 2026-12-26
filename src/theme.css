@@ -41,7 +41,7 @@ h1{font:normal min(13.5vw,14.4dvh,168px)/1.14 'Baskerville','Georgia',serif;lett
 .avatar.active{opacity:1;transform:none;filter:drop-shadow(0 0 8px #fff4bc5c)}
 #surface{position:relative;width:var(--game);height:var(--game);filter:drop-shadow(0 12px 12px #020e1e55)}
 #rock,#columns{position:absolute;inset:0;width:100%;height:100%;display:flex}
-#columns button{flex:1;min-width:0;padding:0;border-radius:12px;touch-action:manipulation}
+#columns button{flex:1;min-width:0;padding:0;border-radius:12px;touch-action:none}
 #columns button[aria-disabled=true]{cursor:default}
 #columns button:focus-visible{outline-offset:-1px;outline-color:#fff8ce}
 #actions{text-align:center;width:min(98vw,610px);padding-top:5px}

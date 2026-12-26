@@ -110,6 +110,7 @@ $('mute').onclick=()=>{
 };
 const sheet=$('sheet');
 function show(title,html){
+  cancelDrag();
   $('heading').textContent=title;
   $('content').innerHTML=html+'<p id="feedback" role="status"></p>';
   if(!sheet.open)sheet.showModal();
@@ -135,9 +136,9 @@ if($('repo').tagName==='BUTTON')$('repo').onclick=()=>show('Über Klippenvier',
   '<p><b>Duell an der Steilküste</b></p><p>Die beiden Leuchttürme tragen dieselben Farben wie die Siegel. Achte auf ihre Wimpel und die Gischt am Fuß der Klippen.</p><p>Küste und Spielbrett entstehen direkt im Browser. Die Klänge werden bei jedem Einwurf neu erzeugt.</p><small>Private Ausgabe · Kein Konto erforderlich. Nur das Duell auf zwei Geräten nutzt eine Netzwerkverbindung.</small>');
 $('help').onclick=()=>show('So spielst du',
   '<p><b>Ziel</b><br>Verbinde mindestens vier eigene Siegel ohne Lücke – waagerecht, senkrecht oder diagonal. Ist das Brett ohne Sieg voll, endet die Runde remis.</p>'+
-  '<p><b>Einwurf</b><br>Tippe eine Spalte an. Dein Siegel fällt auf den tiefsten freien Platz. Ist die Spalte voll, bleibst du am Zug. Der helle Ring markiert den letzten Wurf.</p>'+
+  '<p><b>Einwurf</b><br>Tippe eine Spalte an oder ziehe bis zur gewünschten Spalte. Lass dort los, um einzuwerfen. Außerhalb des Bretts brichst du ab. Der gestrichelte Kreis zeigt die Landung, ein × eine volle Spalte. Ist die Spalte voll, bleibst du am Zug. Der helle Ring markiert den letzten Wurf.</p>'+
   '<p><b>Parteien</b><br>Bernstein trägt die Sonne, Türkis die Wellen. Im Solo spielst du Bernstein. Bei jeder neuen Runde wechselt das Startrecht.</p>'+
-  '<p><b>Tastatur</b><br>Mit <kbd>←</kbd> <kbd>→</kbd> wählen und <kbd>Enter</kbd> einwerfen. <kbd>1</kbd> bis <kbd>7</kbd> werfen direkt ein. <kbd>Esc</kbd> öffnet die Einstellungen oder schließt einen Dialog.</p>');
+  '<p><b>Tastatur</b><br>Mit <kbd>←</kbd> <kbd>→</kbd> wählen und <kbd>Enter</kbd> oder <kbd>Leertaste</kbd> einwerfen. <kbd>1</kbd> bis <kbd>7</kbd> werfen direkt ein. <kbd>Esc</kbd> öffnet die Einstellungen oder schließt einen Dialog.</p>');
 function difficulty(){
   show('Computerstärke',levels.map((name,i)=>option('lv'+i,i===level?'check':'bars',name+(i===level?' · aktiv':''),explain[i])).join(''));
   levels.forEach((name,i)=>$('lv'+i).onclick=()=>{
@@ -189,6 +190,7 @@ function stopBot(){
   if(botUrl){URL.revokeObjectURL(botUrl);botUrl=null}
 }
 function cancelTurn(){
+  drag=null;clickColumn=-1;
   generation++;stopBot();view.stop();falling=false;clearTimeout(waitingAck);
   ready=theirReady=pending=false;
 }
@@ -259,8 +261,9 @@ function render(){
     action.innerHTML=icon('restart')+'Neustart';
     action.onclick=()=>confirmAction('Neue Runde?','Die aktuelle Stellung wird verworfen. '+colors[round%2?2:1]+' beginnt.','Neu starten',nextRound);
   }
-  let info=mode==='solo'?(botTurn?'Türkis spielt die Wellen.':'Du spielst Bernstein · Sonne'):'Sonne gegen Wellen · Spalte wählen';
-  if(online())info=pos.next===mine()?'Du bist am Zug.':'Warte auf den anderen Zug.';
+  const hint=matchMedia('(pointer:coarse)').matches?'Spalte antippen oder ziehen':'Spalte anklicken · ← → und Enter · 1–7';
+  let info=botTurn?'Türkis spielt die Wellen.':hint;
+  if(online())info=pos.next===mine()?hint:'Warte auf den anderen Zug.';
   if(done)info=(done===3?'Alle Plätze belegt.':symbol[done]+' · '+moves.length+' Züge.')+' '+colors[round%2?2:1]+' beginnt die nächste Runde.';
   if(theirReady) info='Die Gegenseite möchte eine Revanche.';
   if(ready)info='Warte auf die Zustimmung zur Revanche.';
@@ -307,26 +310,68 @@ function put(x){
     render();scheduleBot();
   });
 }
+const columns=$('columns');
+let drag=null,clickColumn=-1;
+function columnAt(e){
+  const r=columns.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom)return -1;
+  return Math.floor((e.clientX-r.left)*7/r.width);
+}
+function cancelDrag(e){
+  if(!drag||(e?.pointerId!=null&&e.pointerId!==drag.id))return;
+  drag=null;
+  if(canPlay())view.draw(pos,sel,true);
+}
+columns.onpointerdown=e=>{
+  if(!canPlay()||drag||!e.isPrimary||e.button!==0)return;
+  drag={id:e.pointerId,x:columnAt(e)};
+  clickColumn=-1;
+  e.target.setPointerCapture(e.pointerId);
+};
+columns.onpointermove=e=>{
+  if(drag?.id!==e.pointerId)return;
+  const x=columnAt(e);
+  if(x===drag.x)return;
+  drag.x=x;
+  if(x<0)view.draw(pos,-1,false);
+  else select(x);
+};
+columns.onpointerup=e=>{
+  if(drag?.id!==e.pointerId)return;
+  drag=null;
+  const x=columnAt(e);
+  if(x<0){if(canPlay())view.draw(pos,sel,true);return}
+  // Nach einem Fingerzug erzeugt der Browser nicht immer einen Klick.
+  if(e.pointerType==='touch'||columns.children[x]!==e.target)input(x);
+  else clickColumn=x;
+};
+columns.onlostpointercapture=columns.onpointercancel=cancelDrag;
+window.addEventListener('blur',cancelDrag);
 for(let x=0;x<7;x++){
   const btn=document.createElement('button');
   btn.setAttribute('aria-keyshortcuts',String(x+1));
-  btn.onpointerenter=()=>select(x);btn.onfocus=()=>select(x);
-  btn.onclick=e=>{if(e.detail<=1)input(x)};
-  $('columns').append(btn);
+  btn.onpointerenter=()=>{if(!drag)select(x)};
+  btn.onfocus=()=>select(x);
+  btn.onclick=e=>{
+    if(!e.detail)input(x);
+    else if(e.detail===1&&clickColumn>=0)input(clickColumn);
+    clickColumn=-1;
+  };
+  columns.append(btn);
 }
 document.addEventListener('keydown',e=>{
-  if(sheet.open||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(sheet.open||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
   if(e.repeat){
     if(e.key==='Enter'||e.key===' '||e.key==='Escape')e.preventDefault();
     return;
   }
   if(e.key==='Escape'){e.preventDefault();settings();return}
-  if(!mode)return;
+  if(!mode||drag)return;
   if(['ArrowRight','ArrowLeft'].includes(e.key)){
     e.preventDefault();select(Math.max(0,Math.min(6,sel+(e.key==='ArrowRight'?1:-1))),true);
   }else if(/^[1-7]$/.test(e.key)){
     e.preventDefault();if(canPlay()){select(+e.key-1,true);input(+e.key-1)}
-  }else if(e.key==='Enter'&&(e.target===document.body||$('columns').contains(e.target))){
+  }else if((e.key==='Enter'||e.key===' ')&&(e.target===document.body||$('columns').contains(e.target))){
     e.preventDefault();input(sel);
   }
 });

@@ -26,7 +26,7 @@ function coast(canvas,motion) {
     colors.forEach(([p,col])=>g.addColorStop(p,col));return g;
   }
   function build() {
-    const d=Math.min(2,devicePixelRatio||1,2700/innerWidth);
+    const d=Math.min(2,devicePixelRatio||1,2700/Math.max(innerWidth,innerHeight));
     w=innerWidth;h=innerHeight; H=h*.564; S=Math.min(h/890,w/1190);
     seed=3209; pts.length=beacons.length=0;
     canvas.width=still.width=Math.round(w*d);canvas.height=still.height=Math.round(h*d);
@@ -38,6 +38,13 @@ function coast(canvas,motion) {
       block('rgba(255,235,201,'+(rand()*.63+.13)+')',x,y,r,r);
       if(r>1.34){glow(c,x,y,6,'#ffe7c450');block('#fff3c377',x-2,y,5,1)}
     }
+    // Schmale Sichel mit einem kühlen Hof über dem westlichen Leuchtfeuer.
+    const moonX=w*.23,moonY=H*.36,r=Math.max(9,24*S);
+    glow(c,moonX,moonY,r*4.4,'#a8def33f');
+    c.save();c.translate(moonX,moonY);c.rotate(-.64);
+    c.beginPath();c.arc(0,0,r,.12,Math.PI-.12);
+    c.quadraticCurveTo(0,r*1.04,r*.993,r*.12);
+    c.fillStyle='#ffeca9';c.fill();c.restore();
     // Long stratified cloud banks, cut into small facets by the wind.
     for(let j=0;j<26;j++) {
       const y=H*(.24+rand()*.74), x=rand()*w;
@@ -198,7 +205,8 @@ function coast(canvas,motion) {
       ctx.globalAlpha=.6+.34*f;
       shape(ctx,g,[x,y-3*s,x+len,y+(f*30-55)*s,x+len,y+(f*30+46)*s,x,y+3*s]);
       ctx.globalAlpha=1;
-      glow(ctx,x,y,s*(55+6*f),'#ffbc4842');
+      glow(ctx,x,y,s*(64+6*f),'#ffbc485d');
+      glow(ctx,x,y,s*(15+f*2),'#fffacc9a');
     }
     for(let i=0;i<9;i++){
       const u=(i*.382+tick*.0035)%1.3-.15,x=w*u,y=H*(.515+.35*Math.sin(6*i+1));
@@ -224,8 +232,10 @@ function coast(canvas,motion) {
     frame=requestAnimationFrame(animate);
   }
   function restart(){
-    cancelAnimationFrame(frame);build();
-    if(!motion.matches&&!document.hidden)frame=requestAnimationFrame(animate);
+    cancelAnimationFrame(frame);
+    if(document.hidden)return;
+    build();
+    if(!motion.matches)frame=requestAnimationFrame(animate);
   }
   let resize;
   addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(restart,90)});

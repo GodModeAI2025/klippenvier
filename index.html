@@ -50,7 +50,7 @@ h1{font:normal min(13.5vw,14.4dvh,168px)/1.14 'Baskerville','Georgia',serif;lett
 .avatar.active{opacity:1;transform:none;filter:drop-shadow(0 0 8px #fff4bc5c)}
 #surface{position:relative;width:var(--game);height:var(--game);filter:drop-shadow(0 12px 12px #020e1e55)}
 #rock,#columns{position:absolute;inset:0;width:100%;height:100%;display:flex}
-#columns button{flex:1;min-width:0;padding:0;border-radius:12px;touch-action:manipulation}
+#columns button{flex:1;min-width:0;padding:0;border-radius:12px;touch-action:none}
 #columns button[aria-disabled=true]{cursor:default}
 #columns button:focus-visible{outline-offset:-1px;outline-color:#fff8ce}
 #actions{text-align:center;width:min(98vw,610px);padding-top:5px}
@@ -161,7 +161,7 @@ dialog{padding:0;max-width:94vw;max-height:92dvh}
 <body>
 <canvas id="coast" aria-hidden="true"></canvas>
 <header>
-  <a id="repo" href="https://github.com/GodModeAI2025/klippenvier" target="_blank" rel="noopener noreferrer" aria-label="Privates Projekt auf GitHub öffnen"><i data-icon="git"></i> GitHub</a>
+  <a id="repo" href="https://github.com/GodModeAI2025/klippenvier" target="_blank" rel="noopener noreferrer" aria-label="Projekt auf GitHub öffnen"><i data-icon="git"></i> GitHub</a>
   <button id="back" class="glass" hidden><i data-icon="back"></i>Menü</button>
   <nav aria-label="Spieloptionen">
     <button id="mute" class="glass round" aria-label="Ton ausschalten"><i data-icon="speaker"></i></button>
@@ -342,7 +342,7 @@ function coast(canvas,motion) {
     colors.forEach(([p,col])=>g.addColorStop(p,col));return g;
   }
   function build() {
-    const d=Math.min(2,devicePixelRatio||1,2700/innerWidth);
+    const d=Math.min(2,devicePixelRatio||1,2700/Math.max(innerWidth,innerHeight));
     w=innerWidth;h=innerHeight; H=h*.564; S=Math.min(h/890,w/1190);
     seed=3209; pts.length=beacons.length=0;
     canvas.width=still.width=Math.round(w*d);canvas.height=still.height=Math.round(h*d);
@@ -354,6 +354,13 @@ function coast(canvas,motion) {
       block('rgba(255,235,201,'+(rand()*.63+.13)+')',x,y,r,r);
       if(r>1.34){glow(c,x,y,6,'#ffe7c450');block('#fff3c377',x-2,y,5,1)}
     }
+    // Schmale Sichel mit einem kühlen Hof über dem westlichen Leuchtfeuer.
+    const moonX=w*.23,moonY=H*.36,r=Math.max(9,24*S);
+    glow(c,moonX,moonY,r*4.4,'#a8def33f');
+    c.save();c.translate(moonX,moonY);c.rotate(-.64);
+    c.beginPath();c.arc(0,0,r,.12,Math.PI-.12);
+    c.quadraticCurveTo(0,r*1.04,r*.993,r*.12);
+    c.fillStyle='#ffeca9';c.fill();c.restore();
     // Long stratified cloud banks, cut into small facets by the wind.
     for(let j=0;j<26;j++) {
       const y=H*(.24+rand()*.74), x=rand()*w;
@@ -514,7 +521,8 @@ function coast(canvas,motion) {
       ctx.globalAlpha=.6+.34*f;
       shape(ctx,g,[x,y-3*s,x+len,y+(f*30-55)*s,x+len,y+(f*30+46)*s,x,y+3*s]);
       ctx.globalAlpha=1;
-      glow(ctx,x,y,s*(55+6*f),'#ffbc4842');
+      glow(ctx,x,y,s*(64+6*f),'#ffbc485d');
+      glow(ctx,x,y,s*(15+f*2),'#fffacc9a');
     }
     for(let i=0;i<9;i++){
       const u=(i*.382+tick*.0035)%1.3-.15,x=w*u,y=H*(.515+.35*Math.sin(6*i+1));
@@ -540,8 +548,10 @@ function coast(canvas,motion) {
     frame=requestAnimationFrame(animate);
   }
   function restart(){
-    cancelAnimationFrame(frame);build();
-    if(!motion.matches&&!document.hidden)frame=requestAnimationFrame(animate);
+    cancelAnimationFrame(frame);
+    if(document.hidden)return;
+    build();
+    if(!motion.matches)frame=requestAnimationFrame(animate);
   }
   let resize;
   addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(restart,90)});
@@ -566,6 +576,12 @@ function drawSeal(c,x,y,p,r=41,alpha=1) {
   disk(40.5,metal(teal?['#ecfff7','#48d2cf','#078081','#76ece1']:['#fffbd9','#ffb43c','#c25c16','#ffca62']));
   disk(36.8,shadow);disk(35.5,bright);
   disk(34,metal(teal?['#73f8e5','#39cfc6','#0ea6ae']:['#ffdf80','#ffb138','#ed7619']));
+  const gleam=c.createRadialGradient(-13,-19,1,0,0,34);
+  gleam.addColorStop(0,'#fffde8ae');gleam.addColorStop(.59,'#ffffff00');gleam.addColorStop(1,shadow+'4d');
+  disk(33.9,gleam);
+  c.lineWidth=2.4;c.strokeStyle='#ffffe8ca';
+  c.beginPath();c.arc(0,0,38.2,3.54,4.78);c.stroke();
+  c.strokeStyle=shadow+'bb';c.beginPath();c.arc(0,0,38.1,.19,1.58);c.stroke();
   c.lineWidth=1.3;c.strokeStyle=shadow;c.setLineDash([1,4.52]);
   c.beginPath();c.arc(0,0,31.5,0,Math.PI*2);c.stroke();c.setLineDash([]);
   c.lineJoin=c.lineCap='round';
@@ -637,7 +653,10 @@ function board(canvas,motion) {
       }
       circle(50,v,45.3,grad(31,v-44,67,v+45,['#0f1f30','#223749','#6b7b83']));
       circle(50,v,42.5,grad(50,v-41,50,v+41,['#030f1f','#0a1c2a','#152b3b']),'#091421',1.6);
-      circle(50,v,38,null,'#91bac813',1.5);
+      const well=c.createRadialGradient(49,v+11,21,50,v,42);
+      well.addColorStop(0,'#76c3d316');well.addColorStop(1,'#01081975');
+      circle(50,v,42,well);
+      c.strokeStyle='#9fdbeb5c';c.lineWidth=1.8;c.beginPath();c.arc(50,v,44,.68,2.38);c.stroke();
     }
     c.restore();
   }
@@ -648,6 +667,16 @@ function board(canvas,motion) {
   }
   for(const x of [18,682])circle(x,684,5,grad(0,678,0,689,['#ffde8a','#a46d38']),'#3d241b',2);
   const k=canvas.getContext('2d');k.scale(scale,scale);
+  // Zwei fertige Siegel statt bis zu 42 Verläufen pro Fallbild.
+  const seals=[1,2].map(player=>{
+    const stamp=document.createElement('canvas');
+    stamp.width=stamp.height=100*scale;
+    const ink=stamp.getContext('2d');ink.scale(scale,scale);
+    drawSeal(ink,50,50,player);return stamp;
+  });
+  function seal(x,y,p,size=100){
+    k.drawImage(seals[p-1],x-size/2,y-size/2,size,size);
+  }
   function draw(pos,sel,playing,fall=null) {
     k.clearRect(0,0,700,700);k.drawImage(bed,0,0,700,700);
     for(let i=0;i<7;i++){
@@ -658,21 +687,24 @@ function board(canvas,motion) {
         k.strokeStyle=col;k.lineWidth=2;k.setLineDash([4,8]);
         k.beginPath();k.moveTo(x,56);k.lineTo(x,y-42);k.stroke();
         k.beginPath();k.arc(x,y,40,0,tau);k.stroke();k.setLineDash([]);
-        drawSeal(k,x,y,pos.next,35,.49);
+        k.globalAlpha=.54;seal(x,y,pos.next,85);k.globalAlpha=1;
+        k.strokeStyle='#fff9dc';k.lineWidth=4;
+        k.beginPath();k.moveTo(x-9,y-56);k.lineTo(x,y-48);k.lineTo(x+9,y-56);k.stroke();
       }
       k.beginPath();k.arc(x,35,active?25:20,0,tau);
-      k.fillStyle=active?(pos.next===1?'#ffc766':'#66ede2'):'#081d32ed';k.fill();
+      const full=pos.h[i]===6;
+      k.fillStyle=full?'#652832':active?(pos.next===1?'#ffc766':'#66ede2'):'#081d32ed';k.fill();
       k.lineWidth=1.5;k.strokeStyle=active?'#fff5da':'#ccdeef61';k.stroke();
-      k.fillStyle=active?'#142036':'#e0e9fa'; k.textAlign='center';k.textBaseline='middle';
-      k.font='bold 23px system-ui';k.fillText(String(i+1),x,34);
+      k.fillStyle=full?'#ffd4c3':active?'#142036':'#e0e9fa'; k.textAlign='center';k.textBaseline='middle';
+      k.font='bold 26px system-ui';k.fillText(full?'×':String(i+1),x,34);
     }
     for(let i=0;i<42;i++) if(pos.b[i]) {
       const x=px(i),y=py(i);
       if(fall!==null&&pos.last===i) {
         const p=Math.min(1,fall/.73),b=(fall-.73)/.27;
-        drawSeal(k,x,35+(y-35)*p*p-(b>0?Math.sin(b*Math.PI)*13*(1-b):0),pos.b[i]);
+        seal(x,35+(y-35)*p*p-(b>0?Math.sin(b*Math.PI)*13*(1-b):0),pos.b[i]);
       } else {
-        drawSeal(k,x,y,pos.b[i]);
+        seal(x,y,pos.b[i]);
         if(i===pos.last && !pos.result){
           k.beginPath();k.arc(x,y-1,44,0,tau);
           k.strokeStyle='#fffae8';k.lineWidth=2.7;k.stroke();
@@ -927,6 +959,7 @@ $('mute').onclick=()=>{
 };
 const sheet=$('sheet');
 function show(title,html){
+  cancelDrag();
   $('heading').textContent=title;
   $('content').innerHTML=html+'<p id="feedback" role="status"></p>';
   if(!sheet.open)sheet.showModal();
@@ -952,9 +985,9 @@ if($('repo').tagName==='BUTTON')$('repo').onclick=()=>show('Über Klippenvier',
   '<p><b>Duell an der Steilküste</b></p><p>Die beiden Leuchttürme tragen dieselben Farben wie die Siegel. Achte auf ihre Wimpel und die Gischt am Fuß der Klippen.</p><p>Küste und Spielbrett entstehen direkt im Browser. Die Klänge werden bei jedem Einwurf neu erzeugt.</p><small>Private Ausgabe · Kein Konto erforderlich. Nur das Duell auf zwei Geräten nutzt eine Netzwerkverbindung.</small>');
 $('help').onclick=()=>show('So spielst du',
   '<p><b>Ziel</b><br>Verbinde mindestens vier eigene Siegel ohne Lücke – waagerecht, senkrecht oder diagonal. Ist das Brett ohne Sieg voll, endet die Runde remis.</p>'+
-  '<p><b>Einwurf</b><br>Tippe eine Spalte an. Dein Siegel fällt auf den tiefsten freien Platz. Ist die Spalte voll, bleibst du am Zug. Der helle Ring markiert den letzten Wurf.</p>'+
+  '<p><b>Einwurf</b><br>Tippe eine Spalte an oder ziehe bis zur gewünschten Spalte. Lass dort los, um einzuwerfen. Außerhalb des Bretts brichst du ab. Der gestrichelte Kreis zeigt die Landung, ein × eine volle Spalte. Ist die Spalte voll, bleibst du am Zug. Der helle Ring markiert den letzten Wurf.</p>'+
   '<p><b>Parteien</b><br>Bernstein trägt die Sonne, Türkis die Wellen. Im Solo spielst du Bernstein. Bei jeder neuen Runde wechselt das Startrecht.</p>'+
-  '<p><b>Tastatur</b><br>Mit <kbd>←</kbd> <kbd>→</kbd> wählen und <kbd>Enter</kbd> einwerfen. <kbd>1</kbd> bis <kbd>7</kbd> werfen direkt ein. <kbd>Esc</kbd> öffnet die Einstellungen oder schließt einen Dialog.</p>');
+  '<p><b>Tastatur</b><br>Mit <kbd>←</kbd> <kbd>→</kbd> wählen und <kbd>Enter</kbd> oder <kbd>Leertaste</kbd> einwerfen. <kbd>1</kbd> bis <kbd>7</kbd> werfen direkt ein. <kbd>Esc</kbd> öffnet die Einstellungen oder schließt einen Dialog.</p>');
 function difficulty(){
   show('Computerstärke',levels.map((name,i)=>option('lv'+i,i===level?'check':'bars',name+(i===level?' · aktiv':''),explain[i])).join(''));
   levels.forEach((name,i)=>$('lv'+i).onclick=()=>{
@@ -1006,6 +1039,7 @@ function stopBot(){
   if(botUrl){URL.revokeObjectURL(botUrl);botUrl=null}
 }
 function cancelTurn(){
+  drag=null;clickColumn=-1;
   generation++;stopBot();view.stop();falling=false;clearTimeout(waitingAck);
   ready=theirReady=pending=false;
 }
@@ -1076,8 +1110,9 @@ function render(){
     action.innerHTML=icon('restart')+'Neustart';
     action.onclick=()=>confirmAction('Neue Runde?','Die aktuelle Stellung wird verworfen. '+colors[round%2?2:1]+' beginnt.','Neu starten',nextRound);
   }
-  let info=mode==='solo'?(botTurn?'Türkis spielt die Wellen.':'Du spielst Bernstein · Sonne'):'Sonne gegen Wellen · Spalte wählen';
-  if(online())info=pos.next===mine()?'Du bist am Zug.':'Warte auf den anderen Zug.';
+  const hint=matchMedia('(pointer:coarse)').matches?'Spalte antippen oder ziehen':'Spalte anklicken · ← → und Enter · 1–7';
+  let info=botTurn?'Türkis spielt die Wellen.':hint;
+  if(online())info=pos.next===mine()?hint:'Warte auf den anderen Zug.';
   if(done)info=(done===3?'Alle Plätze belegt.':symbol[done]+' · '+moves.length+' Züge.')+' '+colors[round%2?2:1]+' beginnt die nächste Runde.';
   if(theirReady) info='Die Gegenseite möchte eine Revanche.';
   if(ready)info='Warte auf die Zustimmung zur Revanche.';
@@ -1124,26 +1159,68 @@ function put(x){
     render();scheduleBot();
   });
 }
+const columns=$('columns');
+let drag=null,clickColumn=-1;
+function columnAt(e){
+  const r=columns.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom)return -1;
+  return Math.floor((e.clientX-r.left)*7/r.width);
+}
+function cancelDrag(e){
+  if(!drag||(e?.pointerId!=null&&e.pointerId!==drag.id))return;
+  drag=null;
+  if(canPlay())view.draw(pos,sel,true);
+}
+columns.onpointerdown=e=>{
+  if(!canPlay()||drag||!e.isPrimary||e.button!==0)return;
+  drag={id:e.pointerId,x:columnAt(e)};
+  clickColumn=-1;
+  e.target.setPointerCapture(e.pointerId);
+};
+columns.onpointermove=e=>{
+  if(drag?.id!==e.pointerId)return;
+  const x=columnAt(e);
+  if(x===drag.x)return;
+  drag.x=x;
+  if(x<0)view.draw(pos,-1,false);
+  else select(x);
+};
+columns.onpointerup=e=>{
+  if(drag?.id!==e.pointerId)return;
+  drag=null;
+  const x=columnAt(e);
+  if(x<0){if(canPlay())view.draw(pos,sel,true);return}
+  // Nach einem Fingerzug erzeugt der Browser nicht immer einen Klick.
+  if(e.pointerType==='touch'||columns.children[x]!==e.target)input(x);
+  else clickColumn=x;
+};
+columns.onlostpointercapture=columns.onpointercancel=cancelDrag;
+window.addEventListener('blur',cancelDrag);
 for(let x=0;x<7;x++){
   const btn=document.createElement('button');
   btn.setAttribute('aria-keyshortcuts',String(x+1));
-  btn.onpointerenter=()=>select(x);btn.onfocus=()=>select(x);
-  btn.onclick=e=>{if(e.detail<=1)input(x)};
-  $('columns').append(btn);
+  btn.onpointerenter=()=>{if(!drag)select(x)};
+  btn.onfocus=()=>select(x);
+  btn.onclick=e=>{
+    if(!e.detail)input(x);
+    else if(e.detail===1&&clickColumn>=0)input(clickColumn);
+    clickColumn=-1;
+  };
+  columns.append(btn);
 }
 document.addEventListener('keydown',e=>{
-  if(sheet.open||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(sheet.open||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
   if(e.repeat){
     if(e.key==='Enter'||e.key===' '||e.key==='Escape')e.preventDefault();
     return;
   }
   if(e.key==='Escape'){e.preventDefault();settings();return}
-  if(!mode)return;
+  if(!mode||drag)return;
   if(['ArrowRight','ArrowLeft'].includes(e.key)){
     e.preventDefault();select(Math.max(0,Math.min(6,sel+(e.key==='ArrowRight'?1:-1))),true);
   }else if(/^[1-7]$/.test(e.key)){
     e.preventDefault();if(canPlay()){select(+e.key-1,true);input(+e.key-1)}
-  }else if(e.key==='Enter'&&(e.target===document.body||$('columns').contains(e.target))){
+  }else if((e.key==='Enter'||e.key===' ')&&(e.target===document.body||$('columns').contains(e.target))){
     e.preventDefault();input(sel);
   }
 });
