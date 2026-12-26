@@ -55,7 +55,10 @@ for(const engine of [chromium,webkit]){
  await click('#solo');assert.equal(await text('#mode'),'Sturm');
  await click('#mode');await click('#lv0');assert.equal(await text('#mode'),'Brise');
  await click('#mode');await click('#lv1');assert.equal(await text('#mode'),'Wind');
- await p.keyboard.press('ArrowRight');await p.keyboard.press('Enter');
+ await p.keyboard.press('ArrowRight');
+ // Nach dem Schließen des Dialogs liegt Spalte 4 unter dem ruhenden Zeiger.
+ await p.dispatchEvent(col(4),'pointerenter',{pointerType:'mouse'});
+ await p.keyboard.press('Enter');
  await p.keyboard.press('7');
  await status('Computer denkt …');await p.keyboard.press('6');await idle();
  const s=await read('solo');assert.equal(s.moves.length,2);assert.equal(s.moves[0],'5');

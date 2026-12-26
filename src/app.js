@@ -133,7 +133,7 @@ function confirmAction(title,text,label,action){
   $('no').onclick=close;
 }
 if($('repo').tagName==='BUTTON')$('repo').onclick=()=>show('Über Klippenvier',
-  '<p><b>Duell an der Steilküste</b></p><p>Die beiden Leuchttürme tragen dieselben Farben wie die Siegel. Achte auf ihre Wimpel und die Gischt am Fuß der Klippen.</p><p>Küste und Spielbrett entstehen direkt im Browser. Die Klänge werden bei jedem Einwurf neu erzeugt.</p><small>Private Ausgabe · Kein Konto erforderlich. Nur das Duell auf zwei Geräten nutzt eine Netzwerkverbindung.</small>');
+  '<p><b>Duell an der Steilküste</b></p><p>Die beiden Leuchttürme tragen dieselben Farben wie die Siegel. Achte auf ihre Wimpel und die Gischt am Fuß der Klippen.</p><p>Küste und Spielbrett entstehen direkt im Browser. Die Klänge werden bei jedem Einwurf neu erzeugt.</p><small>Kein Konto erforderlich. Nur das Duell auf zwei Geräten nutzt eine Netzwerkverbindung.</small>');
 $('help').onclick=()=>show('So spielst du',
   '<p><b>Ziel</b><br>Verbinde mindestens vier eigene Siegel ohne Lücke – waagerecht, senkrecht oder diagonal. Ist das Brett ohne Sieg voll, endet die Runde remis.</p>'+
   '<p><b>Einwurf</b><br>Tippe eine Spalte an oder ziehe bis zur gewünschten Spalte. Lass dort los, um einzuwerfen. Außerhalb des Bretts brichst du ab. Der gestrichelte Kreis zeigt die Landung, ein × eine volle Spalte. Ist die Spalte voll, bleibst du am Zug. Der helle Ring markiert den letzten Wurf.</p>'+
@@ -350,7 +350,7 @@ window.addEventListener('blur',cancelDrag);
 for(let x=0;x<7;x++){
   const btn=document.createElement('button');
   btn.setAttribute('aria-keyshortcuts',String(x+1));
-  btn.onpointerenter=()=>{if(!drag)select(x)};
+  btn.onpointermove=e=>{if(!drag&&e.pointerType!=='touch'&&x!==sel)select(x)};
   btn.onfocus=()=>select(x);
   btn.onclick=e=>{
     if(!e.detail)input(x);

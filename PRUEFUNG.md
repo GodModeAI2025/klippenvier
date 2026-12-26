@@ -2,7 +2,7 @@
 
 > **Aktuelle Fassung vom 26. Dezember 2026** · [Bedienung und Bildvergleich](PROMPT.md) · [Umsetzung und Tests](docs/ARCHITEKTUR.md)
 >
-> SHA-256 der aktuellen `index.html` ist `33536e55bc437d2f2d073727ba81ba0e944f92f424fa83cc99f60452f16b2f56`.
+> SHA-256 der aktuellen `index.html` ist `f0d8935f05f08edcc0a55572de6283d7ca5ff47b81395c90538c212eed611e74`.
 >
 > Die Messwerte und Netzwerktests im ursprünglichen Bericht unten gelten für den damaligen Stand. Die verlinkten Spielansichten zeigen die aktuelle Fassung. Der TURN-Dialog stammt aus der früheren Prüfung.
 

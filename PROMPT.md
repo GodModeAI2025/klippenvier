@@ -16,6 +16,8 @@ Schimmer auf den Siegeln und Innenkanten der Mulden zeigen die Tiefe. Ein Kreuz 
 
 ## Wiederholbare Prüfung
 
+Prüfe auch das Querformat mit der Safari-Leiste und dem Displayausschnitt auf beiden Seiten. Am linken Rand bleibt die erste Spalte erreichbar. Lass den Mauszeiger beim Schließen der Stärkewahl über Spalte vier stehen. Wähle mit der Pfeiltaste nach rechts die fünfte Spalte und wirf mit Enter ein. Der Stein muss in Spalte fünf fallen. Im Menü liegen Solo, Duell und Einstellungen innerhalb des sichtbaren Bereichs.
+
 In einer lokalen Partie die Spalten 2, 3, 2, 4, 3, 6, 2, 6, 2 anspielen. Bernstein gewinnt senkrecht. Einen Fingerzug abbrechen und auf doppelte Einwürfe prüfen.
 
 Mit eingerichteter Testumgebung laufen `node build.cjs --github`, `node tests/browser.cjs`, `node tests/online.cjs`. Die [Architektur](docs/ARCHITEKTUR.md) nennt die verwendeten Bausteine und die Grenzen der Prüfung.
